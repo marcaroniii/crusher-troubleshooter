@@ -1,6 +1,6 @@
 // Offline cache for Melron field tools.
 // Bump VERSION whenever any file changes so phones pick up the update.
-const VERSION = "mft-v9";
+const VERSION = "mft-v10";
 const CORE = ["./", "index.html", "motors.html", "app.css", "app.js", "crusher-kb.js", "motor-kb.js",
   "manifest.webmanifest", "motors.webmanifest",
   "icon-192.png", "icon-512.png", "apple-touch-icon.png",

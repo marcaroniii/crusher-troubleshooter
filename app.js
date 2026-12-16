@@ -4,7 +4,7 @@
 const KB = window.KB;
 const TOOLS = [["index.html","Crushers"],["motors.html","Motors, starters & VFDs"]];
 // Office job log (Google Sheet web app). Empty = office sync not set up yet.
-const SYNC_URL = "";
+const SYNC_URL = "https://script.google.com/macros/s/AKfycby115QKI5-WdnGqJSsTY9rfOm6WDqvSFU3qx3Z3DaTBkmH5vxqL7VCleXVKfkVZsY0s/exec";
 const P = KB.id;                       // storage prefix, e.g. "ct" (crusher) or "mt" (motors)
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
