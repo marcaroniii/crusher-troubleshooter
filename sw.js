@@ -1,6 +1,6 @@
 // Offline cache for the crusher troubleshooter.
 // Bump VERSION whenever any file changes so phones pick up the update.
-const VERSION = "ct-v5";
+const VERSION = "ct-v6";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", e => {

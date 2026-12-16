@@ -105,6 +105,26 @@ body:not(.guided) #guide{display:none}
 .linkbtn{background:none;border:0;color:var(--mut);text-decoration:underline;min-height:44px;padding:0}
 </style>
 <div id="modebar"><div class="wrap"><button id="mGuided" aria-pressed="true">Guided</button><button id="mFull" aria-pressed="false">Full form</button></div></div>
+<style>
+#calbar{border-bottom:1px solid var(--line)}
+#calbar .wrap{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-top:8px;padding-bottom:8px;font-size:14px}
+#calbar.un{background:light-dark(#fff6d6,#2b2408)}
+#calbar.un .wrap{font-weight:600}
+#calbar select{min-height:40px;font-size:15px;max-width:60vw}
+#calbar button{min-height:40px;font-size:14px;font-weight:700}
+#calbar .warn{color:light-dark(#7a5a00,#f6ba02)}
+body.cal nav,body.cal section,body.cal #guide,body.cal #calbar{display:none}
+body:not(.cal) #calview{display:none}
+#calview{padding:20px 0 40px}
+.cf{padding:12px 0;border-top:1px solid var(--line)}
+.cf .cl{font-weight:700}
+.cf .cw{color:var(--mut);font-size:14px;margin:2px 0 8px}
+.cf .ci{display:flex;gap:8px;align-items:center}
+.cf input{width:130px}
+.prof{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+</style>
+<div id="calbar"><div class="wrap" id="calbarIn"></div></div>
+<div id="calview"><div class="wrap" id="calIn"></div></div>
 <div id="guide"><div class="wrap" id="gbody"></div></div>
 <nav><div class="wrap"><a href="#unit">Unit</a><a href="#readings">Readings</a><a href="#seen">What you see</a><a href="#causes">Causes <b id="navCount"></b></a><a href="#log">Job log</a></div></nav>
 
@@ -206,11 +226,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
   </div>
   <p class="note" id="msg"></p>
   <div class="jobs" id="jobs"></div>
-  <details>
-    <summary>Settings: normal ranges for this crusher</summary>
-    <p class="hint">Match these to the monitor's setpoints. Saved on this phone.</p>
-    <div class="grid" id="settings"></div>
-  </details>
+  <p style="margin-top:14px"><button id="calOpen2">Calibration: <span id="calName2"></span></button></p>
   <p class="note" style="margin-top:18px">Diagnosis rules are general cone-crusher experience, not a manufacturer's manual. Lock out before working on anything.</p>
 </div></section>
 
@@ -300,13 +316,30 @@ const READS = [
 ];
 const TRENDS = [["","Trend?"],["steady","Steady"],["rising","Rising"],["slow","Falling slowly"],["fast","Dropped fast"],["spike","Spiked"]];
 
-const DEF_SET = {pres_min:12,pres_zero:2,pres_max:45,temp_min:5,temp_max:60,tramp_min:1200,tramp_spike:2000,lock_min:1700,hyd_max:65,fla:180};
-const SET_LABELS = {pres_min:"Lube pressure low below (psi)",pres_zero:"Lube pressure 'zero' below (psi)",pres_max:"Lube pressure high above (psi)",temp_min:"Lube temp cold below (°C)",temp_max:"Lube temp high above (°C)",tramp_min:"Tramp pressure low below (psi)",tramp_spike:"Tramp spike above (psi)",lock_min:"Thread lock low below (psi)",hyd_max:"Hyd temp high above (°C)",fla:"Motor full load amps (A)"};
+const DEF_SET = {pres_min:12,pres_zero:2,pres_max:45,temp_min:5,temp_max:60,tramp_min:1200,tramp_spike:2000,lock_min:1700,hyd_max:65,fla:180,min_amps:72};
+const CAL = [
+ ["pres_min","Lube pressure: low limit","psi","System setup screen: minimum lube oil pressure (what drops System OK)"],
+ ["pres_max","Lube pressure: high limit","psi","Lube pressure sensor's high alarm setpoint, or the relief valve setting"],
+ ["temp_min","Lube oil temperature: minimum","°C","System setup screen: minimum lube oil temperature"],
+ ["temp_max","Lube oil temperature: high limit","°C","Lube temperature sensor's high alarm setpoint"],
+ ["tramp_min","Tramp release pressure: low limit","psi","Tramp pressure sensor's low alarm setpoint"],
+ ["tramp_spike","Tramp release pressure: high limit","psi","Tramp pressure sensor's high alarm setpoint"],
+ ["lock_min","Thread lock pressure: low limit","psi","Thread lock sensor's low alarm setpoint"],
+ ["hyd_max","Hydraulic oil temperature: high limit","°C","Hydraulic temperature sensor's high alarm setpoint"],
+ ["fla","Drive motor full-load amps","A","Motor nameplate (FLA)"],
+ ["min_amps","Minimum amps for alarms","A","System setup screen: motor 1 minimum amps. Below this the monitor holds alarms off (5 min delay)"],
+ ["pres_zero","Lube pressure counted as zero","psi","Leave at 2 unless the sensor reads with an offset"],
+];
 
 const store = {get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 const blank = () => ({site:"",unitId:"",tech:"",state:"",vals:{},trends:{},manual:{},checks:{},notes:"",g:{page:0,ans:{},skip:{},area:"",done:false},started:new Date().toLocaleString()});
 let S = Object.assign(blank(), store.get("ct_draft",{}));
-let SET = Object.assign({}, DEF_SET, store.get("ct_settings",{}));
+let PROF = store.get("ct_profiles", null);
+let ACTIVE = store.get("ct_active", "");
+if(!PROF){ PROF = {}; const old = store.get("ct_settings", null); if(old){ PROF["My crusher"] = old; ACTIVE = "My crusher"; } store.set("ct_profiles", PROF); store.set("ct_active", ACTIVE); }
+if(ACTIVE && !PROF[ACTIVE]) ACTIVE = "";
+let SET = Object.assign({}, DEF_SET, ACTIVE ? PROF[ACTIVE] : {});
+const calName = () => ACTIVE || "";
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num = k => { const v = S.vals[k]; return v===""||v==null||isNaN(+v) ? null : +v; };
@@ -324,7 +357,7 @@ function derived(){
   if(lk!=null && lk<SET.lock_min) s.add("lock_low");
   if(T.lock_pres==="slow"||T.lock_pres==="fast") s.add("lock_falling");
   if(h!=null && h>SET.hyd_max) s.add("hyd_temp_high");
-  if(m1!=null){ if(m1>1.05*SET.fla) s.add("amps_high"); if(run && m1>1 && m1<0.4*SET.fla) s.add("amps_idle"); }
+  if(m1!=null){ if(m1>1.05*SET.fla) s.add("amps_high"); if(run && m1>1 && m1<SET.min_amps) s.add("amps_idle"); }
   if(m1!=null && m2!=null && m1>10 && m2>1 && Math.abs(m1-m2)/Math.max(m1,m2)>0.15) s.add("amps_imbalance");
   return s;
 }
@@ -398,6 +431,7 @@ function summary(){
   L.push(`CRUSHER TROUBLESHOOTING REPORT`);
   L.push(`Site: ${S.site||"-"}   Unit: ${S.unitId||"-"}   Tech: ${S.tech||"-"}`);
   L.push(`Started: ${S.started}   Drive: ${S.state||"-"}`);
+  L.push(`Calibration: ${ACTIVE ? ACTIVE : "typical ranges (not calibrated)"}`);
   const rv = READS.filter(r=>num(r.k)!=null||S.trends[r.k]);
   if(rv.length){ L.push("","Readings:"); rv.forEach(r=>L.push(`  ${r.n}: ${num(r.k)??"-"} ${r.u}${S.trends[r.k]?" ("+TRENDS.find(t=>t[0]===S.trends[r.k])[1].toLowerCase()+")":""}`)); }
   if(P.size){ L.push("","Seen:"); [...P].forEach(k=>L.push("  - "+SYM[k][0])); }
@@ -413,9 +447,6 @@ function drawJobs(){
   const J = store.get("ct_jobs",[]);
   $("jobs").innerHTML = J.length ? "<h3>Saved on this phone</h3>" + J.map((j,i)=>`<div class="job"><span>${esc(j.site||"No site")} · ${esc(j.unitId||"unit ?")} · ${esc(j.started)}</span><span class="row"><button data-open="${i}">Open</button><button data-del="${i}">Delete</button></span></div>`).join("") : "";
 }
-function drawSettings(){
-  $("settings").innerHTML = Object.keys(DEF_SET).map(k=>`<label class="f">${SET_LABELS[k]}<input id="set_${k}" type="number" inputmode="decimal" step="any" value="${SET[k]}"></label>`).join("");
-}
 function persist(){ store.set("ct_draft",S); window.claude?.hot?.snapshot?.(()=>({S,SET})); }
 function update(full){
   if(full){ drawState(); drawReads(); }
@@ -427,7 +458,6 @@ document.addEventListener("input", e=>{
   const id = e.target.id||"";
   if(["site","unitId","tech","notes"].includes(id)){ S[id]=e.target.value; drawSummary(); persist(); return; }
   if(id.startsWith("v_")){ S.vals[id.slice(2)] = e.target.value; update(); return; }
-  if(id.startsWith("set_")){ SET[id.slice(4)] = +e.target.value||0; store.set("ct_settings",SET); update(); return; }
 });
 document.addEventListener("change", e=>{
   const id = e.target.id||"";
@@ -469,17 +499,17 @@ const DK = A("Don't know", [], {dk:true});
 const Q = {
   drive:{t:"Is the crusher drive running?",o:[A("Running",[],{state:"running"}),A("Stopped",[],{state:"stopped"}),A("Tripped",[],{state:"tripped"})]},
   area:{t:"Where does the trouble seem to be?",h:"Pick all that fit.",multi:true,o:[A("Lube oil",[],{area:"lube"}),A("Hydraulics (tramp or clamp)",[],{area:"hyd"}),A("Motor or load",[],{area:"motor"}),A("Monitor or alarms",[],{area:"mon"}),A("Not sure",[],{area:"all"})]},
-  lp:{t:"Lube oil pressure on the monitor",o:[A("Zero",["lube_pres_zero","lube_pres_low"]),A("Low",["lube_pres_low"]),A("Normal"),A("High",["lube_pres_high"]),DK]},
+  lp:{t:"Lube oil pressure on the monitor",hf:()=>`${rng()} ${SET.pres_min}–${SET.pres_max} psi`,o:[A("Zero",["lube_pres_zero","lube_pres_low"]),A("Low",["lube_pres_low"]),A("Normal"),A("High",["lube_pres_high"]),DK]},
   lpc:{t:"How did it get there?",show:()=>has("lp",["Zero","Low"]),o:[A("Dropped fast (seconds)",["lube_pres_fast_drop"]),A("Drifted down over time",["lube_pres_slow_drop"]),A("Been like this a while"),DK]},
-  lt:{t:"Lube oil temperature",o:[A("Cold",["lube_temp_low"]),A("Normal"),A("Hot",["lube_temp_high"]),DK]},
+  lt:{t:"Lube oil temperature",hf:()=>`${ACTIVE?"On "+ACTIVE+": cold":"Typical: cold"} below ${SET.temp_min} °C, hot above ${SET.temp_max} °C`,o:[A("Cold",["lube_temp_low"]),A("Normal"),A("Hot",["lube_temp_high"]),DK]},
   ltc:{t:"Is the temperature climbing?",o:[A("Yes, climbing",["lube_temp_rising"]),A("No, steady"),DK]},
   fan:{t:"Is the lube cooler fan turning?",show:()=>has("lt",["Hot"])||has("ltc",["Yes, climbing"]),o:[A("Yes"),A("No",["fan_stopped"]),DK]},
   tank:{t:"Look at the lube tank and pump",h:"Pick all that you see.",multi:true,o:[A("Oil milky or foamy",["oil_milky"]),A("Oil dark, burnt smell, or metal on the magnet",["oil_dark"]),A("Level low or a leak",["oil_leak"]),A("Pump noisy or cavitating",["pump_noise"]),A("All looks normal",[],{none:true})]},
-  tr:{t:"Tramp release pressure",o:[A("Spiked",["tramp_spike"]),A("Bleeding down",["tramp_falling"]),A("Low",["tramp_low"]),A("Normal"),DK]},
-  cl:{t:"Thread lock / clamp",o:[A("Pressure bleeding down",["lock_falling"]),A("Pressure low",["lock_low"]),A("Bowl moving or setting drifting",["bowl_moving"]),A("Normal"),DK]},
-  ht:{t:"Hydraulic oil temperature",o:[A("Hot",["hyd_temp_high"]),A("Normal"),DK]},
+  tr:{t:"Tramp release pressure",hf:()=>`${rng()} ${SET.tramp_min}–${SET.tramp_spike} psi`,o:[A("Spiked",["tramp_spike"]),A("Bleeding down",["tramp_falling"]),A("Low",["tramp_low"]),A("Normal"),DK]},
+  cl:{t:"Thread lock / clamp",hf:()=>`${ACTIVE?"On "+ACTIVE+": low":"Typical: low"} below ${SET.lock_min} psi`,o:[A("Pressure bleeding down",["lock_falling"]),A("Pressure low",["lock_low"]),A("Bowl moving or setting drifting",["bowl_moving"]),A("Normal"),DK]},
+  ht:{t:"Hydraulic oil temperature",hf:()=>`${ACTIVE?"On "+ACTIVE+": hot":"Typical: hot"} above ${SET.hyd_max} °C`,o:[A("Hot",["hyd_temp_high"]),A("Normal"),DK]},
   hl:{t:"Any visible oil leak on the hydraulics?",o:[A("Yes",["oil_leak"]),A("No"),DK]},
-  amps:{t:"Drive motor amps",o:[A("Above full load",["amps_high"]),A("Near idle while running",["amps_idle"]),A("Motor 1 and 2 don't match",["amps_imbalance"]),A("Normal"),DK]},
+  amps:{t:"Drive motor amps",hf:()=>`Full load ${SET.fla} A · alarms only active above ${SET.min_amps} A${ACTIVE?"":" (typical)"}`,o:[A("Above full load",["amps_high"]),A("Near idle while running",["amps_idle"]),A("Motor 1 and 2 don't match",["amps_imbalance"]),A("Normal"),DK]},
   mon:{t:"What is the monitor doing?",h:"Pick all that fit.",multi:true,o:[A("A sensor shows FAULT",["sensor_fault"]),A("One reading stuck at zero or full",["reading_dead"]),A("Comms error, readings frozen",["comms_lost"]),A("Not alarming when it should",["no_alarm"]),A("Horn keeps coming back",["horn_repeat"]),A("Nothing odd",[],{none:true})]},
 };
 const PAGES = {
@@ -494,6 +524,7 @@ const PAGES = {
 };
 const ORDER = {lube:["lube1","lube2","lube3"],hyd:["hyd1","hyd2"],motor:["motor"],mon:["mon"],all:["mon","lube1","lube2","motor","hyd1","lube3","hyd2"]};
 const ans = id => S.g.ans[id];
+const rng = () => ACTIVE ? `Normal on ${ACTIVE}:` : "Typical normal:";
 function has(id, labels){ const a = ans(id); if(a==null) return false; return (Array.isArray(a)?a:[a]).some(x=>labels.includes(x)); }
 function guidedSym(){
   const out = new Set();
@@ -524,7 +555,7 @@ function drawGuide(){
     <div class="gprog"><i style="width:${Math.round(100*pi/pages.length)}%"></i></div>
     <h2>${esc(P.t)}</h2>
     ${qs.map(id=>{ const q=Q[id], a=ans(id), sel=l=>Array.isArray(a)?a.includes(l):a===l;
-      return `<div class="q"><p class="qt">${esc(q.t)}</p>${q.h?`<p class="qh">${esc(q.h)}</p>`:""}<div class="opts">${q.o.map(o=>
+      return `<div class="q"><p class="qt">${esc(q.t)}</p>${q.h?`<p class="qh">${esc(q.h)}</p>`:""}${q.hf?`<p class="qh">${esc(q.hf())}</p>`:""}<div class="opts">${q.o.map(o=>
         `<button class="${o.dk?"dk":""}" data-q="${id}" data-l="${esc(o.l)}" aria-pressed="${sel(o.l)}">${esc(o.l)}</button>`).join("")}</div></div>`; }).join("")}
     <div class="gnav">${pi?'<button id="gBack">Back</button>':""}<button class="go" id="gNext">${pi===pages.length-1?"Show causes":"Next"}</button></div>
     <p style="margin-top:14px"><button class="linkbtn" id="gSkip">Skip to the causes</button></p>`;
@@ -602,9 +633,64 @@ document.addEventListener("click", e=>{
 });
 document.addEventListener("input", e=>{ if(e.target.id==="gNotes"){ S.notes = e.target.value; $("notes").value = S.notes; persist(); } });
 
+// ================= Calibration =================
+let calDraft = null, calReturn = "guided";
+function drawCalbar(){
+  const names = Object.keys(PROF);
+  $("calbar").className = ACTIVE ? "" : "un";
+  $("calbarIn").innerHTML = ACTIVE
+    ? `<span>Calibrated for</span><select id="profSel" aria-label="Crusher profile">${names.map(n=>`<option ${n===ACTIVE?"selected":""}>${esc(n)}</option>`).join("")}<option value="">Typical ranges</option></select><button id="calOpen">Edit</button>`
+    : `<span class="warn">⚠ Not calibrated: using typical ranges.</span><button id="calOpen" style="background:#b70419;color:#fff;border-color:#b70419">Calibrate (2 min)</button>${names.length?`<select id="profSel" aria-label="Crusher profile"><option value="" selected>or pick a crusher</option>${names.map(n=>`<option>${esc(n)}</option>`).join("")}</select>`:""}`;
+  const n2 = $("calName2"); if(n2) n2.textContent = ACTIVE || "typical ranges (tap to calibrate)";
+}
+function useProfile(name){
+  ACTIVE = name && PROF[name] ? name : "";
+  SET = Object.assign({}, DEF_SET, ACTIVE ? PROF[ACTIVE] : {});
+  store.set("ct_active", ACTIVE);
+  drawCalbar(); update(); if(S.mode!=="full") drawGuide();
+}
+function openCal(){
+  calReturn = S.mode === "full" ? "full" : "guided";
+  calDraft = {name: ACTIVE || "", vals: Object.assign({}, SET)};
+  document.body.classList.add("cal"); drawCal(); scrollTo(0,0);
+}
+function closeCal(){ document.body.classList.remove("cal"); setMode(calReturn); }
+function drawCal(){
+  const names = Object.keys(PROF);
+  $("calIn").innerHTML = `<h2>Calibrate for this crusher</h2>
+    <p class="hint">Read these off the monitor's setup screens and the motor nameplate. Results then match this crusher instead of typical ranges. Saved on this phone; make one per crusher you work on.</p>
+    <label class="f">Crusher name<input id="calNameIn" placeholder="e.g. Pit 3 cone" value="${esc(calDraft.name)}"></label>
+    ${CAL.map(([k,l,u,w])=>`<div class="cf"><div class="cl">${esc(l)}</div><div class="cw">${esc(w)}</div>
+      <div class="ci"><input id="cal_${k}" type="number" inputmode="decimal" step="any" value="${calDraft.vals[k]}"><span>${u}</span></div></div>`).join("")}
+    <div class="gnav"><button id="calCancel">Cancel</button><button class="go" id="calSave">Save calibration</button></div>
+    <p class="note" id="calMsg"></p>
+    ${names.length?`<h3>Saved crushers</h3>${names.map(n=>`<div class="prof"><span>${esc(n)}${n===ACTIVE?" (in use)":""}</span><span class="row"><button data-puse="${esc(n)}">Use</button><button data-pdel="${esc(n)}">Delete</button></span></div>`).join("")}`:""}
+    <p style="margin-top:12px"><button class="linkbtn" id="calTypical">Use typical ranges instead</button></p>`;
+}
+document.addEventListener("input", e=>{
+  if(!calDraft) return;
+  if(e.target.id==="calNameIn") calDraft.name = e.target.value;
+  else if(e.target.id && e.target.id.startsWith("cal_")) calDraft.vals[e.target.id.slice(4)] = e.target.value;
+});
+document.addEventListener("change", e=>{ if(e.target.id==="profSel") useProfile(e.target.value); });
+document.addEventListener("click", e=>{
+  const b = e.target.closest("button"); if(!b) return;
+  if(b.id==="calOpen" || b.id==="calOpen2") return openCal();
+  if(b.id==="calCancel") return closeCal();
+  if(b.id==="calTypical"){ useProfile(""); return closeCal(); }
+  if(b.id==="calSave"){
+    const name = (calDraft.name||"").trim();
+    if(!name){ $("calMsg").textContent = "Give it a name, like the pit or unit number."; $("calNameIn").focus(); return; }
+    const v = {}; for(const [k] of CAL){ const n = parseFloat(calDraft.vals[k]); v[k] = isNaN(n) ? DEF_SET[k] : n; }
+    PROF[name] = v; store.set("ct_profiles", PROF); useProfile(name); return closeCal();
+  }
+  if(b.dataset.puse!=null){ useProfile(b.dataset.puse); return closeCal(); }
+  if(b.dataset.pdel!=null){ delete PROF[b.dataset.pdel]; store.set("ct_profiles", PROF); if(ACTIVE===b.dataset.pdel) useProfile(""); else drawCalbar(); drawCal(); return; }
+});
+
 function start(d){
-  if(d && d.S){ S = Object.assign(blank(), d.S); SET = Object.assign({}, DEF_SET, d.SET||{}); }
-  loadFields(); drawSettings(); drawJobs(); update(true); if(!S.g) S.g = blank().g; setMode(S.mode||"guided");
+  if(d && d.S){ S = Object.assign(blank(), d.S); }
+  loadFields(); drawJobs(); update(true); if(!S.g) S.g = blank().g; drawCalbar(); setMode(S.mode||"guided");
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost")){
