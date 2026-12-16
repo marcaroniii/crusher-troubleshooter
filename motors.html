@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#b70419">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Motors">
+<link rel="manifest" href="motors.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon-motor.png">
+<link rel="icon" href="icon-192.png">
+<title>Motor, starter and VFD troubleshooter</title>
+<meta name="claude:search" content="A phone field troubleshooter for three-phase motors, across-the-line starters and variable frequency drives. Answer a few tap questions or enter meter readings, and it ranks the likely causes and walks you through the checks one at a time. Keeps a job log you can copy.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="guided">
+<header><div class="wrap">
+  <div>
+    <div class="brand"><svg class="compass" viewBox="0 0 100 100" role="img" aria-label="Melron Electrical Services">
+  <g id="mbm"><path d="M53 36 L46 26 L52 25 L47 15 L59 28 L53 29 L58 36 Z" fill="#f6ba02" stroke="#b70419" stroke-width="1.2" stroke-linejoin="round"/></g>
+  <circle cx="50" cy="50" r="19" fill="#b70419" stroke="#0d0d0d" stroke-width="2.5"/>
+  <use href="#mbm"/><use href="#mbm" transform="rotate(90 50 50)"/><use href="#mbm" transform="rotate(180 50 50)"/><use href="#mbm" transform="rotate(270 50 50)"/>
+  <rect x="40.5" y="40.5" width="19" height="19" rx="4" fill="#fff" stroke="#0d0d0d" stroke-width="2"/>
+  <rect x="44.3" y="45" width="2.4" height="6" rx="1" fill="#0d0d0d"/><rect x="53.3" y="45" width="2.4" height="6" rx="1" fill="#0d0d0d"/>
+  <path d="M48 56.5a2 2 0 0 1 4 0v1.5h-4z" fill="#0d0d0d"/>
+  <g font-family="Georgia,serif" font-weight="700" font-size="13" fill="#b70419" text-anchor="middle">
+    <text x="50" y="11">N</text><text x="50" y="99">S</text><text x="7" y="55">W</text><text x="93" y="55">E</text>
+  </g>
+</svg><p class="kick"><span class="kb">Melron field tools</span><br><b>⚡</b> built by Marc</p></div>
+    <h1>Motor, starter<br>&amp; VFD</h1>
+    <p>Won't start, trips, faults, runs wrong.<br><span id="offline">Works with no signal once installed</span></p>
+  </div>
+  <svg class="art" viewBox="0 0 120 120" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="22" y="38" width="62" height="46" rx="6" stroke="#fff" stroke-width="4"/>
+    <path d="M30 38v46M40 38v46M50 38v46M60 38v46M70 38v46" stroke="#fff" stroke-width="2" opacity=".55"/>
+    <rect x="40" y="24" width="24" height="14" rx="2" fill="#141414" stroke="#fff" stroke-width="3"/>
+    <path d="M84 56h18" stroke="#fff" stroke-width="7"/>
+    <path d="M30 84v10h46V84" stroke="#fff" stroke-width="4"/>
+    <path d="M104 22l-12 16h9l-7 16 16-20h-9l7-12z" fill="#f6ba02" stroke="#141414" stroke-width="2"/>
+    <path d="M14 104h92" stroke="#f6ba02" stroke-width="4"/>
+  </svg>
+</div></header>
+<div id="app"></div>
+<script src="motor-kb.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

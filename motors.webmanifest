@@ -1,0 +1,25 @@
+{
+  "name": "Motor, starter and VFD troubleshooter",
+  "short_name": "Motors",
+  "description": "Field troubleshooter for motors, starters and VFDs.",
+  "start_url": "./motors.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#b70419",
+  "icons": [
+    {
+      "src": "icon-motor-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-motor-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "id": "./motors.html"
+}
