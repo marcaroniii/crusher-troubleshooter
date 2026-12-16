@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b4f8a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Crusher">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>Crusher troubleshooter</title>
+<meta name="claude:search" content="A phone-friendly field troubleshooter for cone crushers with a lube system, tramp release and thread lock hydraulics. Enter readings from the monitor screen and tick what you see, and it ranks the likely causes with the evidence and the checks to do, re-ranking as checks pass or fail. Keeps a job log you can copy. Works like a diagnostic flowchart or fault-finding guide.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&family=Literata:opsz,wght@7..72,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e8eaee);--mut:light-dark(#5b616b,#9aa1ab);--line:light-dark(#dde0e4,#262b33);--soft:light-dark(#f4f5f7,#181c23);--red:light-dark(#c1121f,#ff5964);--blue:light-dark(#0b4f8a,#7fb6ea);--amber:light-dark(#9a6200,#f0b44c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Literata,Georgia,serif;font-weight:600;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--soft);padding:0 14px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--blue);color:#fff;padding:20px 0 16px}
+header h1{font-size:clamp(28px,7vw,40px)}
+header p{margin:6px 0 0;opacity:.85}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:6px;overflow-x:auto;padding-top:8px;padding-bottom:8px}
+nav a{flex:none;text-decoration:none;color:var(--ink);padding:8px 12px;border-radius:20px;background:var(--soft);font-weight:600;font-size:15px}
+nav a b{color:var(--red)}
+</style>
+<header><div class="wrap"><h1>Crusher troubleshooter</h1><p>Readings in, likely causes out. <span id="offline">Works with no signal once installed.</span></p></div></header>
+<nav><div class="wrap"><a href="#unit">Unit</a><a href="#readings">Readings</a><a href="#seen">What you see</a><a href="#causes">Causes <b id="navCount"></b></a><a href="#log">Job log</a></div></nav>
+
+<style>
+section{padding:22px 0;border-bottom:1px solid var(--line)}
+section h2{font-size:24px;margin-bottom:4px}
+.hint{color:var(--mut);font-size:14px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}
+input,select,textarea{font-size:16px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<section id="unit"><div class="wrap">
+  <h2>Unit</h2>
+  <div class="grid">
+    <label class="f">Site<input id="site" placeholder="Pit or customer"></label>
+    <label class="f">Unit<input id="unitId" placeholder="Crusher number"></label>
+    <label class="f">Tech<input id="tech" placeholder="Your name"></label>
+  </div>
+  <p class="hint" style="margin-top:12px">Crusher drive right now</p>
+  <div class="seg" id="state"></div>
+</div></section>
+
+<style>
+.rd{display:grid;grid-template-columns:minmax(0,1fr) 110px minmax(0,150px);gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.rd .n{font-weight:600}
+.rd .u{color:var(--mut);font-size:13px;display:block;font-weight:400}
+.chip{display:inline-block;font-size:13px;font-weight:600;padding:1px 8px;border-radius:10px;margin-top:3px}
+.chip.lo,.chip.hi{background:var(--red);color:#fff}
+.chip.ok{color:var(--mut);border:1px solid var(--line)}
+@media(max-width:480px){.rd{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.rd>div:first-child{grid-column:1/-1}}
+</style>
+<section id="readings"><div class="wrap">
+  <h2>Readings</h2>
+  <p class="hint">From the monitor screen or a gauge. Leave blank what you don't know. Trend matters as much as the number.</p>
+  <div id="rds"></div>
+</div></section>
+
+<style>
+.ck{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:8px;border:1px solid var(--line);margin:6px 0;cursor:pointer}
+.ck input{width:22px;height:22px;min-height:0;margin:1px 0 0;flex:none;accent-color:var(--red)}
+.ck.auto{background:var(--soft)}
+.ck small{display:block;color:var(--mut)}
+h3{font-size:15px;margin:16px 0 4px;color:var(--mut);font-weight:600}
+</style>
+<section id="seen"><div class="wrap">
+  <h2>What you see</h2>
+  <p class="hint">Ticked from your readings automatically, plus anything else you notice.</p>
+  <div id="sym"></div>
+</div></section>
+
+<style>
+.cz{border:1px solid var(--line);border-radius:10px;padding:14px;margin:12px 0}
+.cz.top{border-left:5px solid var(--red)}
+.cz.done{border-left:5px solid var(--blue)}
+.cz.ruled{opacity:.55}
+.cz h3{all:unset;display:flex;justify-content:space-between;gap:10px;font-weight:700;font-size:18px}
+.cz .pct{font-family:Literata,serif;font-size:22px;color:var(--red);flex:none}
+.cz.done .pct{color:var(--blue)}
+.bar{height:6px;background:var(--soft);border-radius:3px;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--red);border-radius:3px}
+.cz.done .bar i{background:var(--blue)}
+.ev{font-size:14px;margin:4px 0}
+.ev span{display:inline-block;padding:1px 8px;border-radius:10px;margin:2px 4px 2px 0;background:var(--soft)}
+.ev span.y{background:light-dark(#fde7e9,#3a1a1e);color:var(--red)}
+.chk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px dashed var(--line)}
+.chk .bt{display:flex;gap:6px}
+.chk button{min-height:40px;padding:0 10px;font-size:14px}
+.chk button.ok[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chk button.bad[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}
+.chk.okd .t{text-decoration:line-through;color:var(--mut)}
+.empty{padding:20px;border:1px dashed var(--line);border-radius:10px;color:var(--mut);text-align:center}
+</style>
+<section id="causes"><div class="wrap">
+  <h2>Likely causes</h2>
+  <p class="hint">Work the checks top down. <b>Found it</b> confirms a cause; <b>OK</b> on its checks pushes it down.</p>
+  <div id="cz"></div>
+</div></section>
+
+<style>
+#summary{white-space:pre-wrap;font:14px/1.45 ui-monospace,Consolas,monospace;background:var(--soft);border-radius:8px;padding:12px;margin:10px 0;max-height:320px;overflow:auto}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+.jobs{margin-top:14px}
+.job{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+details{margin-top:18px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.note{font-size:13px;color:var(--mut)}
+</style>
+<section id="log"><div class="wrap">
+  <h2>Job log</h2>
+  <label class="f">Notes<textarea id="notes" rows="4" placeholder="What you did, what you found, parts used"></textarea></label>
+  <div id="summary"></div>
+  <div class="row">
+    <button class="primary" id="copy">Copy job report</button>
+    <button id="save">Save job on this phone</button>
+    <button id="newJob">New job</button>
+  </div>
+  <p class="note" id="msg"></p>
+  <div class="jobs" id="jobs"></div>
+  <details>
+    <summary>Settings: normal ranges for this crusher</summary>
+    <p class="hint">Match these to the monitor's setpoints. Saved on this phone.</p>
+    <div class="grid" id="settings"></div>
+  </details>
+  <p class="note" style="margin-top:18px">Diagnosis rules are general cone-crusher experience, not a manufacturer's manual. Lock out before working on anything.</p>
+</div></section>
+
+<script>
+{
+const SYM = {
+  lube_pres_zero:["Lube pressure at or near zero","readings"],
+  lube_pres_low:["Lube pressure below normal","readings"],
+  lube_pres_high:["Lube pressure above normal","readings"],
+  lube_pres_fast_drop:["Lube pressure dropped fast (seconds)","readings"],
+  lube_pres_slow_drop:["Lube pressure drifting down (minutes to days)","readings"],
+  lube_temp_high:["Lube oil temperature high","readings"],
+  lube_temp_low:["Lube oil temperature low (cold)","readings"],
+  lube_temp_rising:["Lube oil temperature climbing","readings"],
+  tramp_spike:["Tramp release pressure spiked","readings"],
+  tramp_low:["Tramp release pressure low","readings"],
+  tramp_falling:["Tramp release pressure bleeding down","readings"],
+  lock_low:["Thread lock pressure low","readings"],
+  lock_falling:["Thread lock pressure bleeding down","readings"],
+  hyd_temp_high:["Hydraulic oil temperature high","readings"],
+  amps_high:["Drive amps above full load","readings"],
+  amps_idle:["Drive amps near no-load while running","readings"],
+  amps_imbalance:["Motor 1 and motor 2 amps differ","readings"],
+  sensor_fault:["Monitor shows a sensor FAULT","monitor"],
+  reading_dead:["One reading stuck at zero or full scale, others look fine","monitor"],
+  comms_lost:["Monitor shows comms error / all readings frozen","monitor"],
+  no_alarm:["Something is wrong but the monitor isn't alarming","monitor"],
+  horn_repeat:["Horn keeps coming back after acknowledge","monitor"],
+  oil_milky:["Oil milky or foamy in the tank","eyes"],
+  oil_dark:["Oil dark, smells burnt, or metal on the magnetic plug","eyes"],
+  pump_noise:["Lube pump noisy or cavitating","eyes"],
+  bowl_moving:["Bowl / adjustment ring moving or setting drifting","eyes"],
+  oil_leak:["Visible oil leak","eyes"],
+  fan_stopped:["Cooler fan not turning","eyes"],
+};
+const GROUPS = {readings:"From your readings",monitor:"On the monitor",eyes:"Eyes, ears and nose"};
+
+const CAUSES = [
+ {k:"lube_pump_fail",n:"Lube pump or pump motor failed",s:{lube_pres_zero:3,lube_pres_fast_drop:2,lube_pres_low:1,pump_noise:1},a:{sensor_fault:2,reading_dead:1},
+  c:["Lube pump motor running? Starter, overload, breaker","Coupling sheared between pump and motor","Tank level and suction strainer"]},
+ {k:"filter",n:"Lube filter plugging",s:{lube_pres_slow_drop:3,lube_pres_low:1,oil_dark:1},a:{lube_pres_zero:2,lube_temp_high:1},
+  c:["Filter differential indicator or bypass flag","Hours on the element","Contamination in the oil, bearing wear"]},
+ {k:"low_level",n:"Low lube tank level or air in suction",s:{lube_pres_low:2,lube_pres_slow_drop:1,lube_temp_rising:1,pump_noise:2,oil_leak:1,oil_milky:1},a:{lube_pres_zero:1},
+  c:["Tank sight glass","Leaks at the head, return line, seals","Foam in the tank: suction fittings sucking air"]},
+ {k:"relief",n:"Lube relief valve set low or stuck open",s:{lube_pres_low:2},a:{lube_pres_zero:2,lube_pres_slow_drop:1,lube_pres_fast_drop:2,lube_temp_high:1,lube_temp_low:1},
+  c:["Relief valve setting against spec","Relief returning oil to tank with the crusher stopped","Pressure gauge at the pump matches the monitor"]},
+ {k:"water",n:"Water or wrong grade in the lube oil",s:{oil_milky:3,lube_pres_low:1},a:{},
+  c:["Sample the oil: water, viscosity","Cooler core leaking (water-cooled units)","Breather and tank seals, wash-down water"]},
+ {k:"bearing",n:"Bearing or bushing wear inside the crusher",s:{oil_dark:3,lube_temp_high:1,lube_temp_rising:1},a:{lube_temp_low:2},
+  c:["Magnetic plug and filter for metal","Oil analysis for bronze / steel","Temperature rise with load but cooler working"]},
+ {k:"cooler",n:"Lube cooler not cooling (fan, fouled core, thermostat)",s:{lube_temp_high:3,lube_temp_rising:2,fan_stopped:3,lube_pres_low:1},a:{lube_temp_low:3},
+  c:["Cooler fan motor running, belt or coupling OK","Core plugged with dust","Thermostatic bypass valve stuck open"]},
+ {k:"cold",n:"Cold oil (cold start, heater off)",s:{lube_temp_low:3,lube_pres_high:2},a:{lube_temp_high:3},
+  c:["Tank heater working and on","Run pre-lube longer before starting","Oil grade right for the season"]},
+ {k:"tramp",n:"Tramp iron / uncrushable through the chamber",s:{tramp_spike:4},a:{},
+  c:["Tramp magnet or metal detector upstream","Liners for damage","Frequent events: setting and feed"]},
+ {k:"tramp_leak",n:"Tramp release circuit leaking (accumulator, cylinders)",s:{tramp_falling:3,tramp_low:2,oil_leak:1},a:{tramp_spike:1},
+  c:["Accumulator pre-charge","Cylinder seals and hoses","Pump re-pressurising too often"]},
+ {k:"lock_leak",n:"Thread lock / clamp pressure leaking",s:{lock_falling:3,lock_low:2,bowl_moving:3,oil_leak:1},a:{},
+  c:["Clamp cylinder seals","Check valve holding pressure","Stop crushing if the bowl can rotate"]},
+ {k:"overload",n:"Overloaded / choke fed / setting too tight",s:{amps_high:3,lube_temp_rising:1,tramp_spike:1},a:{amps_idle:3},
+  c:["Feed rate and gradation","Closed side setting","Packing from wet or sticky feed"]},
+ {k:"no_feed",n:"No feed in the chamber",s:{amps_idle:3,no_alarm:1},a:{amps_high:3},
+  c:["Feeder and conveyor upstream","Bridged hopper","Alarms are disabled below the minimum-amps threshold"]},
+ {k:"belt",n:"Belt slip or motor fault on one drive",s:{amps_imbalance:3},a:{},
+  c:["V-belt tension and wear on the low motor","Motor current per phase","CT on that motor"]},
+ {k:"hyd_hot",n:"Hydraulic oil overheating",s:{hyd_temp_high:3},a:{},
+  c:["Hydraulic pump running nonstop (internal leak)","Relief valve bypassing","Hydraulic cooler"]},
+ {k:"sensor",n:"Sensor or wiring fault, not the process",s:{sensor_fault:3,reading_dead:2},a:{comms_lost:2},
+  c:["Transmitter loop power and wiring at the bus converter","Swap the transmitter with a known good one","Readings that make no physical sense together"]},
+ {k:"comms",n:"Bus converter communications lost",s:{comms_lost:4},a:{},
+  c:["RS-485 wiring between monitor and bus converter, termination","Bus converter power","Converter at slave address 1, 19200 8N1"]},
+ {k:"suppressed",n:"Alarms suppressed by the load threshold or delays",s:{no_alarm:3,amps_idle:1},a:{},
+  c:["Motor amps above the minimum-amps setting? Alarms hold off 5 min after dropping below","Alarm on-delays set too long","Sensor's alarm limits and hysteresis in setup"]},
+ {k:"chatter",n:"Alarm chattering at its limit",s:{horn_repeat:3},a:{},
+  c:["Value sitting right at a limit: hysteresis too small","Acknowledge input wiring (%I1)","Noisy signal: shield and grounding"]},
+];
+
+const READS = [
+ {k:"lube_pres",n:"Lube oil pressure",u:"psi",tr:true},
+ {k:"lube_temp",n:"Lube oil temperature",u:"°C",tr:true},
+ {k:"tramp_pres",n:"Tramp release pressure",u:"psi",tr:true,spike:true},
+ {k:"lock_pres",n:"Thread lock pressure",u:"psi",tr:true},
+ {k:"hyd_temp",n:"Hydraulic oil temperature",u:"°C"},
+ {k:"m1",n:"Drive motor 1 current",u:"A"},
+ {k:"m2",n:"Drive motor 2 current",u:"A"},
+];
+const TRENDS = [["","Trend?"],["steady","Steady"],["rising","Rising"],["slow","Falling slowly"],["fast","Dropped fast"],["spike","Spiked"]];
+
+const DEF_SET = {pres_min:12,pres_zero:2,pres_max:45,temp_min:5,temp_max:60,tramp_min:1200,tramp_spike:2000,lock_min:1700,hyd_max:65,fla:180};
+const SET_LABELS = {pres_min:"Lube pressure low below (psi)",pres_zero:"Lube pressure 'zero' below (psi)",pres_max:"Lube pressure high above (psi)",temp_min:"Lube temp cold below (°C)",temp_max:"Lube temp high above (°C)",tramp_min:"Tramp pressure low below (psi)",tramp_spike:"Tramp spike above (psi)",lock_min:"Thread lock low below (psi)",hyd_max:"Hyd temp high above (°C)",fla:"Motor full load amps (A)"};
+
+const store = {get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+const blank = () => ({site:"",unitId:"",tech:"",state:"",vals:{},trends:{},manual:{},checks:{},notes:"",started:new Date().toLocaleString()});
+let S = Object.assign(blank(), store.get("ct_draft",{}));
+let SET = Object.assign({}, DEF_SET, store.get("ct_settings",{}));
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = k => { const v = S.vals[k]; return v===""||v==null||isNaN(+v) ? null : +v; };
+
+function derived(){
+  const s = new Set(), p=num("lube_pres"), t=num("lube_temp"), tr=num("tramp_pres"), lk=num("lock_pres"), h=num("hyd_temp"), m1=num("m1"), m2=num("m2"), T=S.trends, run=S.state==="running";
+  if(p!=null){ if(p<SET.pres_zero) s.add("lube_pres_zero"); if(p<SET.pres_min) s.add("lube_pres_low"); if(p>SET.pres_max) s.add("lube_pres_high"); }
+  if(T.lube_pres==="fast") s.add("lube_pres_fast_drop");
+  if(T.lube_pres==="slow") s.add("lube_pres_slow_drop");
+  if(t!=null){ if(t>SET.temp_max) s.add("lube_temp_high"); if(t<SET.temp_min) s.add("lube_temp_low"); }
+  if(T.lube_temp==="rising") s.add("lube_temp_rising");
+  if(tr!=null){ if(tr>SET.tramp_spike) s.add("tramp_spike"); if(tr<SET.tramp_min) s.add("tramp_low"); }
+  if(T.tramp_pres==="spike") s.add("tramp_spike");
+  if(T.tramp_pres==="slow"||T.tramp_pres==="fast") s.add("tramp_falling");
+  if(lk!=null && lk<SET.lock_min) s.add("lock_low");
+  if(T.lock_pres==="slow"||T.lock_pres==="fast") s.add("lock_falling");
+  if(h!=null && h>SET.hyd_max) s.add("hyd_temp_high");
+  if(m1!=null){ if(m1>1.05*SET.fla) s.add("amps_high"); if(run && m1>1 && m1<0.4*SET.fla) s.add("amps_idle"); }
+  if(m1!=null && m2!=null && m1>10 && m2>1 && Math.abs(m1-m2)/Math.max(m1,m2)>0.15) s.add("amps_imbalance");
+  return s;
+}
+function present(){ const s = derived(); for(const [k,v] of Object.entries(S.manual)) if(v) s.add(k); return s; }
+
+function rank(){
+  const P = present(), out=[];
+  for(const c of CAUSES){
+    const tot = Object.values(c.s).reduce((a,b)=>a+b,0);
+    const hit = Object.entries(c.s).reduce((a,[k,w])=>a+(P.has(k)?w:0),0);
+    if(!hit) continue;
+    const neg = Object.entries(c.a).reduce((a,[k,w])=>a+(P.has(k)?w:0),0);
+    let score = Math.max(0,(hit-neg)/tot);
+    const ck = S.checks[c.k]||{}, res = Object.values(ck);
+    const found = res.includes("bad"), oks = res.filter(r=>r==="ok").length;
+    if(found) score = 1; else score *= Math.pow(0.55, oks);
+    if(score<=0.02 && !oks) continue;
+    out.push({c,score,found,ruled:!found && oks===c.c.length,P});
+  }
+  return out.sort((a,b)=>(b.found-a.found)||(b.score-a.score));
+}
+
+function chip(k){
+  const v = num(k); if(v==null) return "";
+  const lim = {lube_pres:[SET.pres_min,SET.pres_max],lube_temp:[SET.temp_min,SET.temp_max],tramp_pres:[SET.tramp_min,SET.tramp_spike],lock_pres:[SET.lock_min,Infinity],hyd_temp:[-Infinity,SET.hyd_max],m1:[-Infinity,1.05*SET.fla],m2:[-Infinity,1.05*SET.fla]}[k];
+  if(v<lim[0]) return '<span class="chip lo">Low</span>';
+  if(v>lim[1]) return '<span class="chip hi">High</span>';
+  return '<span class="chip ok">Normal</span>';
+}
+
+function drawState(){
+  $("state").innerHTML = [["running","Running"],["stopped","Stopped"],["tripped","Tripped"]].map(([k,l])=>`<button data-st="${k}" aria-pressed="${S.state===k}">${l}</button>`).join("");
+}
+function drawReads(){
+  $("rds").innerHTML = READS.map(r=>`<div class="rd" data-k="${r.k}">
+    <div><span class="n">${r.n}</span><span class="u">${r.u}</span><span class="cp">${chip(r.k)}</span></div>
+    <input id="v_${r.k}" type="number" inputmode="decimal" step="any" aria-label="${r.n} in ${r.u}" value="${esc(S.vals[r.k]??"")}">
+    ${r.tr?`<select id="t_${r.k}" aria-label="${r.n} trend">${TRENDS.filter(([v])=>v!=="spike"||r.spike).map(([v,l])=>`<option value="${v}" ${S.trends[r.k]===v?"selected":""}>${l}</option>`).join("")}</select>`:"<span></span>"}
+  </div>`).join("");
+}
+function refreshChips(){ document.querySelectorAll(".rd").forEach(d=>d.querySelector(".cp").innerHTML=chip(d.dataset.k)); }
+function drawSym(){
+  const D = derived();
+  $("sym").innerHTML = Object.entries(GROUPS).map(([g,gl])=>{
+    const items = Object.entries(SYM).filter(([,v])=>v[1]===g);
+    return `<h3>${gl}</h3>` + items.map(([k,[l]])=>{
+      const auto = D.has(k);
+      return `<label class="ck ${auto?"auto":""}"><input type="checkbox" data-s="${k}" ${auto||S.manual[k]?"checked":""} ${auto?"disabled":""}><span>${l}${auto?"<small>From your readings</small>":""}</span></label>`;
+    }).join("");
+  }).join("");
+}
+function drawCauses(){
+  const R = rank();
+  $("navCount").textContent = R.length ? R.length : "";
+  if(!R.length){ $("cz").innerHTML = '<div class="empty">Enter readings or tick what you see, and the likely causes show here.</div>'; return; }
+  $("cz").innerHTML = R.map((r,i)=>{
+    const c=r.c, ck=S.checks[c.k]||{};
+    const yes = Object.keys(c.s).filter(k=>r.P.has(k)), no = Object.keys(c.s).filter(k=>!r.P.has(k));
+    return `<div class="cz ${r.found?"done":i===0?"top":""} ${r.ruled?"ruled":""}">
+      <h3><span>${r.found?"Found: ":""}${esc(c.n)}</span><span class="pct">${Math.round(r.score*100)}%</span></h3>
+      <div class="bar"><i style="width:${Math.round(r.score*100)}%"></i></div>
+      <div class="ev">${yes.map(k=>`<span class="y">${esc(SYM[k][0])}</span>`).join("")}${no.map(k=>`<span title="would also fit">${esc(SYM[k][0])}?</span>`).join("")}</div>
+      ${c.c.map((t,j)=>`<div class="chk ${ck[j]==="ok"?"okd":""}"><span class="t">${esc(t)}</span><span class="bt">
+        <button class="ok" data-c="${c.k}" data-j="${j}" data-r="ok" aria-pressed="${ck[j]==="ok"}">OK</button>
+        <button class="bad" data-c="${c.k}" data-j="${j}" data-r="bad" aria-pressed="${ck[j]==="bad"}">Found it</button></span></div>`).join("")}
+    </div>`;
+  }).join("");
+}
+function summary(){
+  const R = rank(), P = present(), L=[];
+  L.push(`CRUSHER TROUBLESHOOTING REPORT`);
+  L.push(`Site: ${S.site||"-"}   Unit: ${S.unitId||"-"}   Tech: ${S.tech||"-"}`);
+  L.push(`Started: ${S.started}   Drive: ${S.state||"-"}`);
+  const rv = READS.filter(r=>num(r.k)!=null||S.trends[r.k]);
+  if(rv.length){ L.push("","Readings:"); rv.forEach(r=>L.push(`  ${r.n}: ${num(r.k)??"-"} ${r.u}${S.trends[r.k]?" ("+TRENDS.find(t=>t[0]===S.trends[r.k])[1].toLowerCase()+")":""}`)); }
+  if(P.size){ L.push("","Seen:"); [...P].forEach(k=>L.push("  - "+SYM[k][0])); }
+  if(R.length){ L.push("","Likely causes:"); R.slice(0,4).forEach(r=>{
+    L.push(`  ${Math.round(r.score*100)}%  ${r.found?"FOUND: ":""}${r.c.n}`);
+    const ck=S.checks[r.c.k]||{}; r.c.c.forEach((t,j)=>{ if(ck[j]) L.push(`        [${ck[j]==="ok"?"OK":"FOUND"}] ${t}`); });
+  }); }
+  if(S.notes.trim()){ L.push("","Notes:",S.notes.trim()); }
+  return L.join("\n");
+}
+function drawSummary(){ $("summary").textContent = summary(); }
+function drawJobs(){
+  const J = store.get("ct_jobs",[]);
+  $("jobs").innerHTML = J.length ? "<h3>Saved on this phone</h3>" + J.map((j,i)=>`<div class="job"><span>${esc(j.site||"No site")} · ${esc(j.unitId||"unit ?")} · ${esc(j.started)}</span><span class="row"><button data-open="${i}">Open</button><button data-del="${i}">Delete</button></span></div>`).join("") : "";
+}
+function drawSettings(){
+  $("settings").innerHTML = Object.keys(DEF_SET).map(k=>`<label class="f">${SET_LABELS[k]}<input id="set_${k}" type="number" inputmode="decimal" step="any" value="${SET[k]}"></label>`).join("");
+}
+function persist(){ store.set("ct_draft",S); window.claude?.hot?.snapshot?.(()=>({S,SET})); }
+function update(full){
+  if(full){ drawState(); drawReads(); }
+  refreshChips(); drawSym(); drawCauses(); drawSummary(); persist();
+}
+function loadFields(){ ["site","unitId","tech","notes"].forEach(k=>$(k).value=S[k]||""); }
+
+document.addEventListener("input", e=>{
+  const id = e.target.id||"";
+  if(["site","unitId","tech","notes"].includes(id)){ S[id]=e.target.value; drawSummary(); persist(); return; }
+  if(id.startsWith("v_")){ S.vals[id.slice(2)] = e.target.value; update(); return; }
+  if(id.startsWith("set_")){ SET[id.slice(4)] = +e.target.value||0; store.set("ct_settings",SET); update(); return; }
+});
+document.addEventListener("change", e=>{
+  const id = e.target.id||"";
+  if(id.startsWith("t_")){ S.trends[id.slice(2)] = e.target.value; update(); return; }
+  if(e.target.dataset.s){ S.manual[e.target.dataset.s] = e.target.checked; update(); }
+});
+document.addEventListener("click", e=>{
+  const b = e.target.closest("button"); if(!b) return;
+  if(b.dataset.st){ S.state = S.state===b.dataset.st ? "" : b.dataset.st; drawState(); update(); }
+  else if(b.dataset.c){
+    const ck = S.checks[b.dataset.c] ||= {};
+    ck[b.dataset.j] = ck[b.dataset.j]===b.dataset.r ? undefined : b.dataset.r;
+    if(!ck[b.dataset.j]) delete ck[b.dataset.j];
+    update();
+  }
+  else if(b.id==="copy"){
+    navigator.clipboard.writeText(summary()).then(()=>$("msg").textContent="Copied. Paste it into a text or email.",()=>{
+      const r=document.createRange(); r.selectNodeContents($("summary")); const sel=getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      $("msg").textContent="Copy blocked here: the report is selected, use your phone's Copy.";
+    });
+  }
+  else if(b.id==="save"){
+    const J = store.get("ct_jobs",[]); const i = J.findIndex(j=>j.started===S.started);
+    if(i>=0) J[i]=S; else J.unshift(S);
+    $("msg").textContent = store.set("ct_jobs",J.slice(0,30)) ? "Saved on this phone." : "This browser won't save. Copy the report instead.";
+    drawJobs();
+  }
+  else if(b.id==="newJob"){
+    const keep = {site:S.site,tech:S.tech};
+    S = Object.assign(blank(), keep); loadFields(); update(true); $("msg").textContent="New job started."; location.hash="#readings";
+  }
+  else if(b.dataset.open!=null){ S = Object.assign(blank(), store.get("ct_jobs",[])[+b.dataset.open]); loadFields(); update(true); $("msg").textContent="Job opened."; }
+  else if(b.dataset.del!=null){ const J = store.get("ct_jobs",[]); J.splice(+b.dataset.del,1); store.set("ct_jobs",J); drawJobs(); }
+});
+
+function start(d){
+  if(d && d.S){ S = Object.assign(blank(), d.S); SET = Object.assign({}, DEF_SET, d.SET||{}); }
+  loadFields(); drawSettings(); drawJobs(); update(true);
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost")){
+  navigator.serviceWorker.register("sw.js").then(()=>{ $("offline").textContent="Ready to work offline."; }).catch(()=>{});
+}
+}
+</script>
+</body>
+</html>
