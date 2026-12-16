@@ -1,7 +1,7 @@
 // Crusher knowledge: symptoms, causes, checks, guided questions.
 // Edit here to add Dad's war stories; app.js does the rest.
 window.KB = {
- id:"ct", calNoun:"crusher",
+ tool:"Crusher", id:"ct", calNoun:"crusher",
  report:"CRUSHER TROUBLESHOOTING REPORT",
  sitePh:"Pit or customer", unitPh:"Crusher number", stateLabel:"Crusher drive right now",
  states:[["running","Running"],["stopped","Stopped"],["tripped","Tripped"]],

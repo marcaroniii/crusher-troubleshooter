@@ -3,6 +3,8 @@
 {
 const KB = window.KB;
 const TOOLS = [["index.html","Crushers"],["motors.html","Motors, starters & VFDs"]];
+// Office job log (Google Sheet web app). Empty = office sync not set up yet.
+const SYNC_URL = "";
 const P = KB.id;                       // storage prefix, e.g. "ct" (crusher) or "mt" (motors)
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -43,16 +45,19 @@ document.getElementById("app").innerHTML = `
   <div id="summary"></div>
   <div class="row"><button class="primary" id="copy">Copy job report</button><button id="save">Save job on this phone</button><button id="newJob">New job</button></div>
   <p class="note" id="msg"></p>
+  <div class="sync" id="syncBox"></div>
   <div id="jobs"></div>
   <p style="margin-top:14px"><button id="calOpen2">Calibration: <span id="calName2"></span></button></p>
   <p class="note" style="margin-top:18px">${esc(KB.footnote)}</p>
 </div></div></section>`;
 
 // ---------- state ----------
-const blank = () => ({site:"",unitId:"",tech:"",state:"",vals:{},trends:{},manual:{},checks:{},notes:"",
+const newId = () => Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const blank = () => ({id:newId(),site:"",unitId:"",tech:"",state:"",vals:{},trends:{},manual:{},checks:{},notes:"",
   g:{page:0,ans:{},skip:{},done:false},started:new Date().toLocaleString()});
 let S = Object.assign(blank(), store.get("draft",{}));
 if(!S.g || !S.g.ans) S.g = blank().g;
+if(!S.id) S.id = newId();
 let PROF = store.get("profiles", null), ACTIVE = store.get("active", "");
 if(!PROF){ PROF = {}; const old = store.get("settings", null); if(old){ PROF["My "+KB.calNoun] = old; ACTIVE = "My "+KB.calNoun; } store.set("profiles",PROF); store.set("active",ACTIVE); }
 if(ACTIVE && !PROF[ACTIVE]) ACTIVE = "";
@@ -173,9 +178,63 @@ function saveJob(){
   const J = store.get("jobs",[]); const i = J.findIndex(j=>j.started===S.started);
   if(i>=0) J[i]=S; else J.unshift(S);
   const ok = store.set("jobs",J.slice(0,30)); drawJobs();
-  return ok ? "Saved on this phone." : "This browser won't save. Copy the report instead.";
+  enqueue(); flush();
+  if(!ok) return "This browser won't save locally. Copy the report instead.";
+  return SYNC_URL ? (crew() ? "Saved. Sending to the office…" : "Saved on this phone. Add the crew code below to send jobs to the office.") : "Saved on this phone.";
 }
 function newJob(){ const keep={site:S.site,tech:S.tech,mode:S.mode}; S = Object.assign(blank(), keep); loadFields(); update(true); }
+
+// ---------- office sync ----------
+const gget = (k,d) => { try{ const v = localStorage.getItem("mft_"+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } };
+const gset = (k,v) => { try{ localStorage.setItem("mft_"+k, JSON.stringify(v)); }catch(e){} };
+const crew = () => gget("crew","");
+let syncState = {busy:false, err:""};
+function payload(){
+  const R = rank(), f = R.find(r=>r.found), top = f || R[0];
+  const checks = [];
+  for(const r of R) { const ck = S.checks[r.c.k]||{}; r.c.c.forEach((t,j)=>{ if(ck[j]) checks.push(`${ck[j]==="ok"?"OK":"FOUND"}: ${t}`); }); }
+  return {id:S.id, tool:KB.tool, saved:new Date().toISOString(), site:S.site, equipment:S.unitId, tech:S.tech, state:S.state,
+    found:!!f, cause: top ? top.c.n : "", score: top ? Math.round(top.score*100) : "", checks:checks.join("; "),
+    notes:S.notes, calibration: ACTIVE || "typical", report: summary()};
+}
+function enqueue(){ if(!SYNC_URL) return; const q = gget("outbox",[]).filter(j=>j.id!==S.id); q.push(payload()); gset("outbox", q); drawSync(); }
+async function flush(){
+  const q = gget("outbox",[]);
+  if(!SYNC_URL || !crew() || !q.length || syncState.busy){ drawSync(); return; }
+  syncState.busy = true; drawSync();
+  try{
+    const r = await fetch(SYNC_URL, {method:"POST", body: JSON.stringify({code:crew(), jobs:q})});
+    const d = await r.json();
+    if(d.ok){ const done = new Set(d.saved||[]); gset("outbox", gget("outbox",[]).filter(j=>!done.has(j.id))); gset("last", new Date().toLocaleString()); syncState.err = ""; }
+    else syncState.err = d.error==="wrong crew code" ? "The office didn't accept that crew code." : "The office sheet refused the job.";
+  }catch(e){ syncState.err = navigator.onLine===false ? "" : "Couldn't reach the office sheet; will retry."; }
+  syncState.busy = false; drawSync();
+}
+function drawSync(){
+  const box = $("syncBox"); if(!box) return;
+  if(!SYNC_URL){ box.innerHTML = ""; return; }
+  const q = gget("outbox",[]).length, last = gget("last","");
+  const status = syncState.busy ? "Sending to the office…"
+    : syncState.err ? syncState.err
+    : !crew() ? "Not connected to the office yet."
+    : q ? `${q} job${q>1?"s":""} waiting for signal.`
+    : last ? `All jobs sent to the office. Last sent ${last}.` : "Connected to the office.";
+  box.innerHTML = `<h3>Office job log</h3><p class="note" id="syncStat">${esc(status)}</p>
+    ${crew() ? `<button class="linkbtn" id="crewForget">Change crew code</button>`
+      : `<div class="row"><input id="crewIn" placeholder="Crew code" autocomplete="off" style="flex:1"><button id="crewSave">Connect</button></div>`}`;
+  const g = $("gSync"); if(g) g.textContent = status;
+}
+async function connect(code){
+  if(!code) return;
+  $("syncStat").textContent = "Checking the code…";
+  try{
+    const d = await (await fetch(SYNC_URL, {method:"POST", body: JSON.stringify({code, ping:true})})).json();
+    if(d.ok){ gset("crew", code); syncState.err = ""; drawSync(); flush(); }
+    else { $("syncStat").textContent = "That crew code didn't work. Check it with the office."; }
+  }catch(e){ $("syncStat").textContent = "No connection right now. Try again with signal."; }
+}
+addEventListener("online", flush);
+setInterval(()=>{ if(gget("outbox",[]).length) flush(); }, 60000);
 
 // ---------- guided ----------
 function plan(){
@@ -226,7 +285,7 @@ function drawResult(){
       </div>
       <label class="f">Notes<textarea id="gNotes" rows="4" placeholder="What you found, what you did, parts used">${esc(S.notes)}</textarea></label>
       <div class="gnav"><button class="go" id="gCopy">Copy job report</button><button id="gSave">Save job</button></div>
-      <p class="note" id="gMsg"></p>
+      <p class="note" id="gMsg"></p>${SYNC_URL?'<p class="note" id="gSync"></p>':""}
       <p><button class="linkbtn" id="gUndo">Not it after all</button> &nbsp; <button class="linkbtn" id="gNew">Start a new job</button></p>`;
     return;
   }
@@ -317,7 +376,7 @@ document.addEventListener("click", e=>{
   if(d.gs){ (S.g.skip[d.gs] ||= []).push(+d.j); persist(); drawGuide(); return; }
   if(b.id==="gUndo"){ for(const ck of Object.values(S.checks)) for(const j in ck) if(ck[j]==="bad") delete ck[j]; persist(); drawGuide(); return; }
   if(b.id==="gCopy") return copyReport($("gMsg"));
-  if(b.id==="gSave"){ $("gMsg").textContent = saveJob(); return; }
+  if(b.id==="gSave"){ $("gMsg").textContent = saveJob(); drawSync(); return; }
   if(b.id==="gNew" || b.id==="gRestart"){ newJob(); return go(); }
   if(d.st){ S.state = S.state===d.st ? "" : d.st; update(true); return; }
   if(d.c){ const ck = S.checks[d.c] ||= {}; if(ck[d.j]===d.r) delete ck[d.j]; else ck[d.j]=d.r; update(); return; }
@@ -326,6 +385,8 @@ document.addEventListener("click", e=>{
   if(b.id==="newJob"){ newJob(); $("msg").textContent="New job started."; location.hash="#readings"; return; }
   if(d.open!=null){ S = Object.assign(blank(), store.get("jobs",[])[+d.open]); if(!S.g||!S.g.ans) S.g = blank().g; loadFields(); update(true); $("msg").textContent="Job opened."; return; }
   if(d.del!=null){ const J = store.get("jobs",[]); J.splice(+d.del,1); store.set("jobs",J); drawJobs(); return; }
+  if(b.id==="crewSave") return connect(($("crewIn").value||"").trim());
+  if(b.id==="crewForget"){ gset("crew",""); drawSync(); return; }
   if(b.id==="calOpen" || b.id==="calOpen2") return openCal();
   if(b.id==="calCancel") return closeCal();
   if(b.id==="calTypical"){ useProfile(""); return closeCal(); }
@@ -340,7 +401,7 @@ document.addEventListener("click", e=>{
 });
 
 // ---------- boot ----------
-loadFields(); drawJobs(); update(true); drawCalbar(); setMode(S.mode||"guided");
+loadFields(); drawJobs(); update(true); drawCalbar(); setMode(S.mode||"guided"); drawSync(); flush();
 if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost")){
   navigator.serviceWorker.register("sw.js").then(()=>{ const o=$("offline"); if(o){ o.textContent="Ready to work offline"; o.classList.add("ready"); } }).catch(()=>{});
 }

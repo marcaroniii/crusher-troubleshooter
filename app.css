@@ -160,3 +160,6 @@ h3{font:700 16px/1.2 "Barlow Condensed",sans-serif;margin:18px 0 6px;color:var(-
 .cf .ci{display:flex;gap:8px;align-items:center;font:600 17px "Barlow Condensed",sans-serif}
 .cf input{width:130px}
 .prof{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-top:1.5px solid var(--soft)}
+
+.sync{margin:14px 0 4px;padding-top:4px;border-top:1.5px solid var(--soft)}
+.sync .row input{min-width:0}

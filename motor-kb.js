@@ -1,7 +1,7 @@
 // Motor, starter and VFD knowledge: symptoms, causes, checks, guided questions.
 // Three-phase induction motors on across-the-line starters, soft starters and VFDs.
 window.KB = {
- id:"mt", calNoun:"motor",
+ tool:"Motor / starter / VFD", id:"mt", calNoun:"motor",
  report:"MOTOR / STARTER / VFD TROUBLESHOOTING REPORT",
  sitePh:"Plant and area", unitPh:"Motor or MCC bucket tag", stateLabel:"Motor right now",
  states:[["running","Running"],["stopped","Stopped"],["tripped","Tripped / faulted"]],
