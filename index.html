@@ -520,7 +520,7 @@ function drawGuide(){
   if(S.g.done) return drawResult();
   const pages = plan(), pi = Math.min(S.g.page, pages.length-1), P = PAGES[pages[pi]];
   const qs = P.q.filter(id=>!Q[id].show || Q[id].show());
-  gb().innerHTML = `<p class="gstep">Step ${pi+1} of ${pages.length}${pi?"":" · about a minute"}</p>
+  gb().innerHTML = `<p class="gstep">${pi?`Step ${pi+1} of ${pages.length}`:"About a minute, tap answers only"}</p>
     <div class="gprog"><i style="width:${Math.round(100*pi/pages.length)}%"></i></div>
     <h2>${esc(P.t)}</h2>
     ${qs.map(id=>{ const q=Q[id], a=ans(id), sel=l=>Array.isArray(a)?a.includes(l):a===l;
