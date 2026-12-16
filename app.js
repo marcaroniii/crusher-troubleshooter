@@ -218,9 +218,14 @@ function drawResult(){
   const found = R.find(r=>r.found);
   if(found){
     gb().innerHTML = `<div class="verdict">${gauge(1)}<div><p class="gstep">Found it</p><h2>${esc(found.c.n)}</h2></div></div>
-      <p class="hint">Write down what you did, then copy the report for the office.</p>
+      <p class="hint">Fill in the job, write down what you did, then copy the report for the office.</p>
+      <div class="grid" style="margin-bottom:10px">
+        <label class="f">Site<input id="gSite" placeholder="${esc(KB.sitePh)}" value="${esc(S.site)}"></label>
+        <label class="f">Equipment<input id="gUnit" placeholder="${esc(KB.unitPh)}" value="${esc(S.unitId)}"></label>
+        <label class="f">Tech<input id="gTech" placeholder="Your name" value="${esc(S.tech)}"></label>
+      </div>
       <label class="f">Notes<textarea id="gNotes" rows="4" placeholder="What you found, what you did, parts used">${esc(S.notes)}</textarea></label>
-      <div class="gnav"><button class="go" id="gCopy">Copy job report</button><button id="gSave">Save on this phone</button></div>
+      <div class="gnav"><button class="go" id="gCopy">Copy job report</button><button id="gSave">Save job</button></div>
       <p class="note" id="gMsg"></p>
       <p><button class="linkbtn" id="gUndo">Not it after all</button> &nbsp; <button class="linkbtn" id="gNew">Start a new job</button></p>`;
     return;
@@ -278,6 +283,8 @@ document.addEventListener("input", e=>{
   if(["site","unitId","tech","notes"].includes(id)){ S[id]=e.target.value; drawSummary(); persist(); return; }
   if(id.startsWith("v_")){ S.vals[id.slice(2)] = e.target.value; update(); return; }
   if(id==="gNotes"){ S.notes = e.target.value; $("notes").value = S.notes; persist(); return; }
+  const gmap = {gSite:"site", gUnit:"unitId", gTech:"tech"};
+  if(gmap[id]){ S[gmap[id]] = e.target.value; $(gmap[id]).value = e.target.value; drawSummary(); persist(); return; }
   if(calDraft){ if(id==="calNameIn") calDraft.name = e.target.value; else if(id.startsWith("cal_")) calDraft.vals[id.slice(4)] = e.target.value; }
 });
 document.addEventListener("change", e=>{
