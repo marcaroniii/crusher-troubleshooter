@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0b4f8a">
+<meta name="theme-color" content="#15181d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Crusher">
@@ -30,15 +30,36 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <body>
 
 <style>
-header{background:var(--blue);color:#fff;padding:20px 0 16px}
-header h1{font-size:clamp(28px,7vw,40px)}
-header p{margin:6px 0 0;opacity:.85}
+header{position:relative;overflow:hidden;background:#15181d;color:#f2f3f5;padding:22px 0 26px}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:repeating-linear-gradient(-45deg,#ff7a1a 0 14px,#15181d 14px 28px)}
+header .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+header .kick{font:700 12px/1 "Hanken Grotesk",sans-serif;color:#ff7a1a;letter-spacing:.04em;margin:0 0 8px}
+header h1{font-size:clamp(30px,8vw,46px);color:#fff}
+header h1 span{color:#ff7a1a}
+header p{margin:8px 0 0;color:#aab1bb;font-size:15px}
+header #offline{display:inline-block;margin-top:6px;font-size:13px;font-weight:600;color:#c9ced6;border:1px solid #3a404a;border-radius:10px;padding:1px 8px}
+header #offline.ready{color:#15181d;background:#9be37a;border-color:#9be37a}
+header svg{width:clamp(92px,24vw,150px);height:auto}
 nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 nav .wrap{display:flex;gap:6px;overflow-x:auto;padding-top:8px;padding-bottom:8px}
 nav a{flex:none;text-decoration:none;color:var(--ink);padding:8px 12px;border-radius:20px;background:var(--soft);font-weight:600;font-size:15px}
 nav a b{color:var(--red)}
 </style>
-<header><div class="wrap"><h1>Crusher troubleshooter</h1><p>Readings in, likely causes out. <span id="offline">Works with no signal once installed.</span></p></div></header>
+<header><div class="wrap">
+  <div>
+    <p class="kick">Field tools · built by Marc</p>
+    <h1>Crusher<br><span>troubleshooter</span></h1>
+    <p>Readings in, likely causes out.<br><span id="offline">Works with no signal once installed</span></p>
+  </div>
+  <svg viewBox="0 0 120 120" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M14 22h92l-18 50H32z" stroke="#c9ced6" stroke-width="3"/>
+    <path d="M60 30l16 38H44z" fill="#ff7a1a" stroke="#ff7a1a" stroke-width="3"/>
+    <path d="M60 72v30" stroke="#c9ced6" stroke-width="5"/>
+    <path d="M40 108h40" stroke="#c9ced6" stroke-width="3"/>
+    <path d="M30 12l6 6M60 8v8M90 12l-6 6" stroke="#ff7a1a" stroke-width="3"/>
+    <circle cx="96" cy="92" r="9" fill="#ff7a1a"/><path d="M96 87v6M96 97v.5" stroke="#15181d" stroke-width="2.5"/>
+  </svg>
+</div></header>
 <nav><div class="wrap"><a href="#unit">Unit</a><a href="#readings">Readings</a><a href="#seen">What you see</a><a href="#causes">Causes <b id="navCount"></b></a><a href="#log">Job log</a></div></nav>
 
 <style>
@@ -402,7 +423,7 @@ function start(d){
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost")){
-  navigator.serviceWorker.register("sw.js").then(()=>{ $("offline").textContent="Ready to work offline."; }).catch(()=>{});
+  navigator.serviceWorker.register("sw.js").then(()=>{ $("offline").textContent="Ready to work offline"; $("offline").classList.add("ready"); }).catch(()=>{});
 }
 }
 </script>
