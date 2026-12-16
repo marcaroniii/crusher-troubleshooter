@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#15181d">
+<meta name="theme-color" content="#b70419">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Crusher">
@@ -13,9 +13,9 @@
 <title>Crusher troubleshooter</title>
 <meta name="claude:search" content="A phone-friendly field troubleshooter for cone crushers with a lube system, tramp release and thread lock hydraulics. Enter readings from the monitor screen and tick what you see, and it ranks the likely causes with the evidence and the checks to do, re-ranking as checks pass or fail. Keeps a job log you can copy. Works like a diagnostic flowchart or fault-finding guide.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&family=Literata:opsz,wght@7..72,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Hanken+Grotesk:wght@400;600;700&family=Literata:opsz,wght@7..72,600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e8eaee);--mut:light-dark(#5b616b,#9aa1ab);--line:light-dark(#dde0e4,#262b33);--soft:light-dark(#f4f5f7,#181c23);--red:light-dark(#c1121f,#ff5964);--blue:light-dark(#0b4f8a,#7fb6ea);--amber:light-dark(#9a6200,#f0b44c)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e8eaee);--mut:light-dark(#5b616b,#9aa1ab);--line:light-dark(#dde0e4,#262b33);--soft:light-dark(#f4f5f7,#181c23);--red:light-dark(#b70419,#ff5964);--blue:light-dark(#0d0d0d,#f6ba02);--amber:light-dark(#9a6200,#f0b44c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
@@ -30,15 +30,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <body>
 
 <style>
-header{position:relative;overflow:hidden;background:#15181d;color:#f2f3f5;padding:22px 0 26px}
-header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:repeating-linear-gradient(-45deg,#ff7a1a 0 14px,#15181d 14px 28px)}
+header{position:relative;overflow:hidden;background:#b70419;color:#fff;padding:22px 0 30px}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:10px;background:repeating-linear-gradient(-45deg,#f6ba02 0 14px,#0d0d0d 14px 28px)}
 header .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
-header .kick{font:700 12px/1 "Hanken Grotesk",sans-serif;color:#ff7a1a;letter-spacing:.04em;margin:0 0 8px}
-header h1{font-size:clamp(30px,8vw,46px);color:#fff}
-header h1 span{color:#ff7a1a}
-header p{margin:8px 0 0;color:#aab1bb;font-size:15px}
-header #offline{display:inline-block;margin-top:6px;font-size:13px;font-weight:600;color:#c9ced6;border:1px solid #3a404a;border-radius:10px;padding:1px 8px}
-header #offline.ready{color:#15181d;background:#9be37a;border-color:#9be37a}
+header .kick{font:700 13px/1 "Hanken Grotesk",sans-serif;color:#fff;opacity:.9;margin:0 0 8px}
+header .kick b{color:#f6ba02}
+header h1{font-family:"Alfa Slab One",Rockwell,Georgia,serif;font-weight:400;font-size:clamp(30px,8vw,46px);letter-spacing:.01em;color:#fff;text-shadow:3px 3px 0 #0d0d0d}
+header p{margin:8px 0 0;color:#ffe3e6;font-size:15px}
+header #offline{display:inline-block;margin-top:6px;font-size:13px;font-weight:700;color:#f6ba02;background:#0d0d0d;border-radius:10px;padding:2px 9px}
+header #offline.ready{color:#0d0d0d;background:#f6ba02}
 header svg{width:clamp(92px,24vw,150px);height:auto}
 nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 nav .wrap{display:flex;gap:6px;overflow-x:auto;padding-top:8px;padding-bottom:8px}
@@ -47,17 +47,17 @@ nav a b{color:var(--red)}
 </style>
 <header><div class="wrap">
   <div>
-    <p class="kick">Field tools · built by Marc</p>
-    <h1>Crusher<br><span>troubleshooter</span></h1>
+    <p class="kick">Field tools <b>⚡</b> built by Marc</p>
+    <h1>Crusher<br>troubleshooter</h1>
     <p>Readings in, likely causes out.<br><span id="offline">Works with no signal once installed</span></p>
   </div>
   <svg viewBox="0 0 120 120" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M14 22h92l-18 50H32z" stroke="#c9ced6" stroke-width="3"/>
-    <path d="M60 30l16 38H44z" fill="#ff7a1a" stroke="#ff7a1a" stroke-width="3"/>
-    <path d="M60 72v30" stroke="#c9ced6" stroke-width="5"/>
-    <path d="M40 108h40" stroke="#c9ced6" stroke-width="3"/>
-    <path d="M30 12l6 6M60 8v8M90 12l-6 6" stroke="#ff7a1a" stroke-width="3"/>
-    <circle cx="96" cy="92" r="9" fill="#ff7a1a"/><path d="M96 87v6M96 97v.5" stroke="#15181d" stroke-width="2.5"/>
+    <path d="M14 22h92l-18 50H32z" stroke="#fff" stroke-width="4"/>
+    <path d="M60 30l16 38H44z" fill="#0d0d0d" stroke="#0d0d0d" stroke-width="3"/>
+    <path d="M60 72v30" stroke="#fff" stroke-width="6"/>
+    <path d="M40 108h40" stroke="#fff" stroke-width="4"/>
+    <path d="M98 70l-12 16h9l-7 16 16-20h-9l7-12z" fill="#f6ba02" stroke="#0d0d0d" stroke-width="2"/>
+    <path d="M30 10l6 7M60 6v9M90 10l-6 7" stroke="#f6ba02" stroke-width="4"/>
   </svg>
 </div></header>
 <nav><div class="wrap"><a href="#unit">Unit</a><a href="#readings">Readings</a><a href="#seen">What you see</a><a href="#causes">Causes <b id="navCount"></b></a><a href="#log">Job log</a></div></nav>
@@ -142,7 +142,7 @@ h3{font-size:15px;margin:16px 0 4px;color:var(--mut);font-weight:600}
 <style>
 #summary{white-space:pre-wrap;font:14px/1.45 ui-monospace,Consolas,monospace;background:var(--soft);border-radius:8px;padding:12px;margin:10px 0;max-height:320px;overflow:auto}
 .row{display:flex;gap:8px;flex-wrap:wrap}
-.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+.primary{background:#b70419;color:#fff;border-color:#b70419}
 .jobs{margin-top:14px}
 .job{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
 details{margin-top:18px}
